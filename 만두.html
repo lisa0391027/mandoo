@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>꿈꿀만두 레시피</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap" rel="stylesheet">
+    <style>
+        :root { --main-color: #ff6b6b; --bg-color: #fff9eb; --bar-bg: #ffe0e0; }
+        body { font-family: 'Poor Story', cursive; background-color: var(--bg-color); display: flex; justify-content: center; padding: 20px; color: #444; }
+        #game-container { background: white; width: 100%; max-width: 450px; padding: 30px; border-radius: 40px; box-shadow: 0 15px 35px rgba(255, 107, 107, 0.1); text-align: center; border: 3px dashed #ffcfcf; }
+        .hidden { display: none; }
+        .character { width: 160px; height: 160px; object-fit: contain; margin-bottom: 15px; border-radius: 20px; }
+        h1 { font-size: 2rem; color: var(--main-color); margin-bottom: 10px; }
+        h2 { font-size: 1.4rem; margin-bottom: 25px; word-break: keep-all; }
+        button { background: #fff; border: 2px solid #ffcfcf; padding: 15px 20px; border-radius: 20px; font-size: 18px; font-family: 'Poor Story', cursive; cursor: pointer; margin: 8px 0; width: 100%; transition: 0.3s; }
+        button:hover { background: var(--bg-color); transform: translateY(-2px); }
+        .start-btn { background: var(--main-color); color: white; border: none; font-weight: bold; font-size: 20px; }
+        input[type="text"] { width: calc(100% - 40px); padding: 15px; border-radius: 20px; border: 2px solid #ffcfcf; margin-bottom: 10px; font-size: 16px; font-family: 'Poor Story', cursive; text-align: center; }
+        .progress { height: 12px; background: #eee; border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--main-color); width: 0%; transition: 0.5s; }
+        .result-title { color: var(--main-color); font-weight: bold; font-size: 1.8rem; margin: 15px 0; }
+        .result-desc { background: #fffcf0; padding: 20px; border-radius: 25px; text-align: left; margin: 20px 0; border: 1px solid #ffeeba; }
+        .graph-section { margin: 25px 0; text-align: left; }
+        .graph-label { font-weight: bold; font-size: 15px; margin-bottom: 5px; display: block; }
+        .graph-bar-container { background: var(--bar-bg); height: 15px; border-radius: 10px; margin-bottom: 15px; overflow: hidden; }
+        .graph-bar-fill { height: 100%; background: var(--main-color); width: 0%; transition: 1.5s ease-out; }
+        .personal-note { background: white; padding: 15px; border-radius: 15px; margin-top: 15px; font-size: 0.9rem; color: #777; border-left: 5px solid var(--main-color); }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <img src="main_mandoo.jpg" class="character" id="main-img" onerror="this.src='https://via.placeholder.com/150?text=Mandoo'">
+        <h1>🥟 꿈꿀만두 레시피</h1>
+        <p>당신의 특성에 딱 맞는<br>세상에 하나뿐인 만두를 빚어드려요.</p>
+        <button class="start-btn" onclick="nextQuestion()">만두 빚기 시작!</button>
+    </div>
+
+    <div id="question-screen" class="hidden">
+        <div class="progress"><div class="progress-bar" id="pb"></div></div>
+        <h2 id="question-text">질문</h2>
+        <div id="answer-area"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <p style="font-size: 1.2rem; margin-bottom: 5px;">당신의 꿈은...</p>
+        <div class="result-title" id="m-name"></div>
+        <img src="" id="result-img" class="character" alt="만두 결과 이미지">
+        
+        <div class="graph-section">
+            <span class="graph-label">✨ 꿈의 선명도 (현실 vs 이상)</span>
+            <div class="graph-bar-container"><div id="bar-ideal" class="graph-bar-fill"></div></div>
+            <span class="graph-label">🔥 열정 온도 (노력의 시간)</span>
+            <div class="graph-bar-container"><div id="bar-passion" class="graph-bar-fill"></div></div>
+            <span class="graph-label">🛡️ 멘탈 두께 (주관의 힘)</span>
+            <div class="graph-bar-container"><div id="bar-mental" class="graph-bar-fill"></div></div>
+        </div>
+
+        <div class="result-desc">
+            <span id="m-desc"></span>
+            <div class="personal-note" id="m-personal"></div>
+        </div>
+        <button class="start-btn" onclick="location.reload()">다시 빚어보기</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { id: "status", q: "지금의 나는 어떤 모습인가요?", a: [{t:"꿈을 찾는 대학생", v:"E"}, {t:"열심히 일하는 직장인", v:"W"}] },
+        { id: "fill", q: "나의 만두 속은 지금 어떤가요?", a: [{t:"이미 속이 꽉 찼다!", v:"F"}, {t:"아직 채울 게 많다!", v:"L"}] },
+        { id: "material", q: "만두에 가장 넣고 싶은 주재료는?", a: [{t:"현실적 재료 (돈, 안정)", v:"R"}, {t:"이상적 재료 (즐거움, 자아)", v:"I"}] },
+        { id: "time", q: "꿈 만두를 빚기 위해 들이는 시간은?", a: [{t:"주 2회 이상, 집중!", v:"H"}, {t:"주 2회 미만, 천천히!", v:"S"}] },
+        { id: "process", q: "만두 속을 채우는 과정, 어떤가요?", a: [{t:"어렵지만 즐겁다", v:"E"}, {t:"쉽지 않아 자꾸 터진다", v:"D"}] },
+        { id: "hard", q: "빚는 과정에서 가장 힘든 건 무엇인가요?", type: "text", placeholder: "예: 정보 부족, 피곤함 등" },
+        { id: "shake", q: "남들의 시선이나 말에 흔들리나요?", a: [{t:"내 소신대로 직진!", v:"O"}, {t:"쉽게 고민에 빠져요", v:"A"}] },
+        { id: "special", q: "나만의 특별한 특색 재료를 넣는다면?", type: "text", placeholder: "예: 끈기, 매운맛, 창의력 등" },
+        { id: "public", q: "이 꿈을 남들도 알고 있나요?", a: [{t:"모두에게 공개!", v:"P"}, {t:"나만의 비밀!", v:"S"}] }
+    ];
+
+    // ★ 여기 img 부분에 각 만두에 맞는 이미지 파일명을 넣으세요!
+    const results = {
+        "EREO": { n: "육즙가득 고기만두", d: "현실적인 목표를 향해 나아가는 든든한 대학생 만두!", img: "만두.jpg" },
+        "EREA": { n: "말랑말랑 물만두", d: "주변 조언을 유연하게 수용하는 조화로운 대학생 만두!", img: "만두.jpg" },
+        "ERDO": { n: "겉바속촉 군만두", d: "소신을 지키며 실력을 쌓아가는 열정적인 대학생 만두!", img: "만두.jpg" },
+        "ERDA": { n: "탱글탱글 새우만두", d: "현실의 벽을 넘기 위해 최선을 다하는 노력파 대학생 만두!", img: "만두.jpg" },
+        "EIEO": { n: "달콤포근 찐빵만두", d: "이상을 꿈꾸는 것이 즐거운 낙천적인 대학생 만두!", img: "만두.jpg" },
+        "EIEA": { n: "사르르 치즈만두", d: "호기심 많고 소통을 즐기는 꿈나무 대학생 만두!", img: "만두.jpg" },
+        "EIDO": { n: "매콤칼칼 김치만두", d: "매운 현실 속에서도 내 길을 가는 강인한 대학생 만두!", img: "만두.jpg" },
+        "EIDA": { n: "속이비친 굴림만두", d: "열정은 크지만 마음은 섬세한 예술가 타입 대학생 만두!", img: "만두.jpg" },
+        "WREO": { n: "든든한 편의점만두", d: "효율적이고 완벽한 일처리를 자랑하는 직장인 만두!", img: "만두.jpg" },
+        "WREA": { n: "담백슴슴 평양만두", d: "안정적인 삶의 가치를 추구하는 평화주의자 직장인 만두!", img: "만두.jpg" },
+        "WRDO": { n: "지옥불맛 짬뽕만두", d: "치열한 직장 생활 속에서도 성과를 내는 전사 직장인 만두!", img: "만두.jpg" },
+        "WRDA": { n: "꽉찬속 왕만두", d: "남들의 기대를 저버리지 못하는 성실한 직장인 만두!", img: "만두.jpg" },
+        "WIEO": { n: "이색별미 카레만두", d: "직장 속에서도 자신만의 꿈을 키우는 모험가 직장인 만두!", img: "만두.jpg" },
+        "WIEA": { n: "폭신폭신 우유만두", d: "새로운 변화를 부드럽게 준비하는 직장인 만두!", img: "만두.jpg" },
+        "WIDO": { n: "속터진 터진만두", d: "열정이 넘쳐 과부하가 왔지만 에너지만큼은 최고인 직장인 만두!", img: "만두.jpg" },
+        "WIDA": { n: "투명한 샤오롱바오", d: "현실과 이상 사이에서 갈등하는 섬세한 직장인 만두!", img: "만두.jpg" }
+    };
+
+    let currentIdx = 0;
+    let code = ""; 
+    let userData = { hard: "", special: "", scores: { ideal: 50, passion: 50, mental: 50 } }; 
+
+    function nextQuestion() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('question-screen').classList.remove('hidden');
+        
+        if(currentIdx < questions.length) {
+            const q = questions[currentIdx];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('pb').style.width = ((currentIdx + 1) / questions.length) * 100 + "%";
+            
+            const area = document.getElementById('answer-area');
+            area.innerHTML = "";
+
+            if(q.type === "text") {
+                const input = document.createElement('input');
+                input.type = "text";
+                input.id = "text-ans";
+                input.placeholder = q.placeholder;
+                const btn = document.createElement('button');
+                btn.innerText = "입력 완료";
+                btn.className = "start-btn";
+                btn.onclick = () => {
+                    const val = document.getElementById('text-ans').value;
+                    if(q.id === "hard") userData.hard = val;
+                    if(q.id === "special") userData.special = val;
+                    currentIdx++;
+                    nextQuestion();
+                };
+                area.appendChild(input);
+                area.appendChild(btn);
+            } else {
+                q.a.forEach(ans => {
+                    const btn = document.createElement('button');
+                    btn.innerText = ans.t;
+                    btn.onclick = () => {
+                        if(["status", "material", "process", "shake"].includes(q.id)) code += ans.v;
+                        if(q.id === "material") userData.scores.ideal = (ans.v === "I" ? 90 : 30);
+                        if(q.id === "time") userData.scores.passion = (ans.v === "H" ? 95 : 40);
+                        if(q.id === "shake") userData.scores.mental = (ans.v === "O" ? 85 : 35);
+                        currentIdx++;
+                        nextQuestion();
+                    };
+                    area.appendChild(btn);
+                });
+            }
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('question-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        
+        const res = results[code] || results["EREO"];
+        document.getElementById('m-name').innerText = res.n;
+        document.getElementById('m-desc').innerText = res.d;
+        
+        // ★ 결과 이미지 변경 로직
+        const resultImg = document.getElementById('result-img');
+        resultImg.src = res.img; 
+
+        let personalTxt = "";
+        if(userData.hard) personalTxt += `'${userData.hard}'(이)라는 고민이 당신을 더 단단하게 만들 거예요. `;
+        if(userData.special) personalTxt += `특히 '${userData.special}' 재료는 당신만의 신의 한 수네요!`;
+        document.getElementById('m-personal').innerText = personalTxt;
+
+        setTimeout(() => {
+            document.getElementById('bar-ideal').style.width = userData.scores.ideal + "%";
+            document.getElementById('bar-passion').style.width = userData.scores.passion + "%";
+            document.getElementById('bar-mental').style.width = userData.scores.mental + "%";
+        }, 300);
+    }
+</script>
+</body>
+</html>
